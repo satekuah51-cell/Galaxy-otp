@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel OTP</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--card:#f4f4f5;--ac:#2563eb;--ok:#16a34a;--no:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--card:#1e1e20}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:16px;max-width:640px;margin:auto}
+.c{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
+input,textarea,button{width:100%;box-sizing:border-box;padding:10px;margin-top:8px;border-radius:8px;border:1px solid #8884;font:inherit;background:var(--bg);color:var(--fg)}
+button{background:var(--ac);color:#fff;border:0}
+textarea{min-height:120px}
+h3{margin:0}.ok{color:var(--ok)}.no{color:var(--no)}
+</style></head><body>
+<h2>Panel OTP</h2>
+<div class="c"><input id="pw" type="password" placeholder="Password panel">
+<button onclick="saldo()">Cek saldo</button><div id="bal"></div></div>
+<div class="c"><h3>Pilah nomor</h3>
+<input id="svc" placeholder="Layanan (mis. wa, tg)">
+<textarea id="nums" placeholder="Satu nomor per baris (maks 15)"></textarea>
+<button onclick="cek()">Pilah Fresh / Terdaftar</button></div>
+<div id="out"></div>
+<script>
+const H=()=>({'Content-Type':'application/json','x-panel-password':pw.value});
+async function saldo(){const r=await fetch('/api/balance',{headers:H()});bal.textContent=JSON.stringify(await r.json())}
+async function cek(){
+  const numbers=nums.value.split('\n').map(s=>s.trim()).filter(Boolean);
+  out.innerHTML='Memproses...';
+  const r=await fetch('/api/check',{method:'POST',headers:H(),body:JSON.stringify({service:svc.value,numbers})});
+  const d=await r.json();
+  if(d.error){out.textContent=d.error;return}
+  const box=(t,cls,a)=>'<div class="c"><h3 class="'+cls+'">'+t+' ('+a.length+')</h3><textarea readonly>'+a.join('\n')+'</textarea></div>';
+  out.innerHTML=box('Fresh','ok',d.fresh)+box('Sudah terdaftar','no',d.registered)+box('Tidak diketahui','',d.unknown);
+}
+</script></body></html>
